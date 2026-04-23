@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helpers
+    function isSignedIn() { return request.auth != null; }
+    function isEmailVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
+    function isAdmin() { return isSignedIn() && request.auth.token.email == 'reviewbook32@gmail.com' && isEmailVerified(); }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // Validation Blueprints
+    function isValidCandidate(data) {
+      return data.keys().hasAll(['name', 'party', 'constituency', 'state'])
+        && data.name is string && data.name.size() <= 200
+        && data.party is string && data.party.size() <= 100
+        && data.constituency is string && data.constituency.size() <= 200
+        && data.state is string && data.state.size() <= 100
+        && (!('education' in data) || (data.education is string && data.education.size() <= 200))
+        && (!('criminal_cases' in data) || (data.criminal_cases is int && data.criminal_cases >= 0))
+        && (!('assets' in data) || (data.assets is number && data.assets >= 0))
+        && (!('liabilities' in data) || (data.liabilities is number && data.liabilities >= 0))
+        && (!('profile_image' in data) || (data.profile_image is string && data.profile_image.size() <= 1000));
+    }
+
+    function isValidManifesto(data) {
+      return data.keys().hasAll(['party', 'summary'])
+        && data.party is string && data.party.size() <= 100
+        && data.summary is map
+        && data.summary.keys().hasAll(['economy', 'education', 'healthcare'])
+        && data.summary.economy is string && data.summary.economy.size() <= 5000
+        && data.summary.education is string && data.summary.education.size() <= 5000
+        && data.summary.healthcare is string && data.summary.healthcare.size() <= 5000;
+    }
+
+    function isValidPosition(data) {
+      return data.keys().hasAll(['candidateId', 'scores'])
+        && data.candidateId is string && isValidId(data.candidateId)
+        && data.scores is map
+        && data.scores.keys().hasAll(['economy', 'education', 'healthcare', 'environment'])
+        && data.scores.economy is int && data.scores.economy >= 1 && data.scores.economy <= 5
+        && data.scores.education is int && data.scores.education >= 1 && data.scores.education <= 5
+        && data.scores.healthcare is int && data.scores.healthcare >= 1 && data.scores.healthcare <= 5
+        && data.scores.environment is int && data.scores.environment >= 1 && data.scores.environment <= 5;
+    }
+
+    // Collections
+    match /candidates/{candidateId} {
+      allow read: if true; // Publicly readable for the journey
+      allow create: if isAdmin() && isValidCandidate(incoming()) && isValidId(candidateId);
+      allow update: if isAdmin() && isValidCandidate(incoming());
+      allow delete: if isAdmin();
+    }
+
+    match /manifestos/{manifestoId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidManifesto(incoming()) && isValidId(manifestoId);
+      allow update: if isAdmin() && isValidManifesto(incoming());
+      allow delete: if isAdmin();
+    }
+
+    match /candidatePositions/{positionId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidPosition(incoming()) && isValidId(positionId);
+      allow update: if isAdmin() && isValidPosition(incoming());
+      allow delete: if isAdmin();
+    }
+  }
+}

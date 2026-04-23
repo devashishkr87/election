@@ -1,0 +1,70 @@
+{
+  "entities": {
+    "Candidate": {
+      "title": "Candidate",
+      "description": "A political candidate running for office.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "party": { "type": "string" },
+        "constituency": { "type": "string" },
+        "state": { "type": "string" },
+        "education": { "type": "string" },
+        "criminal_cases": { "type": "integer" },
+        "assets": { "type": "number", "description": "Assets in lakhs" },
+        "liabilities": { "type": "number", "description": "Liabilities in lakhs" },
+        "profile_image": { "type": "string" }
+      },
+      "required": ["name", "party", "constituency", "state"]
+    },
+    "Manifesto": {
+      "title": "Manifesto",
+      "description": "A political party's manifesto summary.",
+      "type": "object",
+      "properties": {
+        "party": { "type": "string" },
+        "summary": {
+          "type": "object",
+          "properties": {
+            "economy": { "type": "string" },
+            "education": { "type": "string" },
+            "healthcare": { "type": "string" }
+          }
+        }
+      },
+      "required": ["party", "summary"]
+    },
+    "CandidatePosition": {
+      "title": "Candidate Position",
+      "description": "Scores for a candidate across different priorities.",
+      "type": "object",
+      "properties": {
+        "candidateId": { "type": "string" },
+        "scores": {
+          "type": "object",
+          "properties": {
+            "economy": { "type": "integer", "minimum": 1, "maximum": 5 },
+            "education": { "type": "integer", "minimum": 1, "maximum": 5 },
+            "healthcare": { "type": "integer", "minimum": 1, "maximum": 5 },
+            "environment": { "type": "integer", "minimum": 1, "maximum": 5 }
+          }
+        }
+      },
+      "required": ["candidateId", "scores"]
+    }
+  },
+  "firestore": {
+    "candidates/{candidateId}": {
+      "schema": "Candidate",
+      "description": "Collection of candidates."
+    },
+    "manifestos/{manifestoId}": {
+      "schema": "Manifesto",
+      "description": "Collection of party manifestos."
+    },
+    "candidatePositions/{positionId}": {
+      "schema": "CandidatePosition",
+      "description": "Collection of candidate scores."
+    }
+  }
+}
