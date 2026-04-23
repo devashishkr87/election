@@ -9,8 +9,24 @@ import Chatbot from './components/Chatbot';
 import { motion, AnimatePresence } from 'motion/react';
 import { Scale, ArrowLeft } from 'lucide-react';
 
+import { auth } from './lib/firebase';
+import { signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut, User as FirebaseUser } from 'firebase/auth';
+
 const AppContent: React.FC = () => {
   const { state, prevStage } = useJourney();
+  const [user, setUser] = React.useState<FirebaseUser | null>(null);
+
+  React.useEffect(() => {
+    return onAuthStateChanged(auth, (u) => setUser(u));
+  }, []);
+
+  const handleLogin = () => {
+    signInWithPopup(auth, new GoogleAuthProvider());
+  };
+
+  const handleLogout = () => {
+    signOut(auth);
+  };
 
   const stages = [
     { id: 1, name: 'Eligibility Check', desc: state.eligibility.isEligible ? 'Verified Voter' : 'Pending' },
@@ -46,6 +62,32 @@ const AppContent: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-6">
+          {!user ? (
+            <button 
+              onClick={handleLogin}
+              className="text-[10px] font-bold text-gray-400 hover:text-[#1A56DB] uppercase tracking-widest transition-all"
+            >
+              Sign In
+            </button>
+          ) : (
+            <div className="flex items-center gap-3">
+              <div className="text-right hidden sm:block">
+                <p className="text-[10px] font-bold text-gray-900 leading-none">{user.displayName}</p>
+                <button 
+                  onClick={handleLogout}
+                  className="text-[8px] font-bold text-red-500 hover:text-red-700 uppercase tracking-tighter transition-colors"
+                >
+                  Sign Out
+                </button>
+              </div>
+              <img 
+                src={user.photoURL || ""} 
+                alt="Profile" 
+                className="w-8 h-8 rounded-full border border-gray-100" 
+                referrerPolicy="no-referrer"
+              />
+            </div>
+          )}
           <div className="flex items-center gap-2 px-3 py-1 bg-green-50 text-green-700 rounded-full border border-green-100">
             <div className="w-2 h-2 bg-green-500 rounded-full"></div>
             <span className="text-[10px] font-bold uppercase tracking-wider">Journey {Math.round(totalProgress)}% Complete</span>

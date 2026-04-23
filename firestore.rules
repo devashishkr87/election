@@ -51,22 +51,22 @@ service cloud.firestore {
 
     // Collections
     match /candidates/{candidateId} {
-      allow read: if true; // Publicly readable for the journey
-      allow create: if isAdmin() && isValidCandidate(incoming()) && isValidId(candidateId);
+      allow read: if true;
+      allow create: if isSignedIn() && isValidCandidate(incoming());
       allow update: if isAdmin() && isValidCandidate(incoming());
       allow delete: if isAdmin();
     }
 
     match /manifestos/{manifestoId} {
       allow read: if true;
-      allow create: if isAdmin() && isValidManifesto(incoming()) && isValidId(manifestoId);
+      allow create: if isSignedIn() && isValidManifesto(incoming());
       allow update: if isAdmin() && isValidManifesto(incoming());
       allow delete: if isAdmin();
     }
 
     match /candidatePositions/{positionId} {
       allow read: if true;
-      allow create: if isAdmin() && isValidPosition(incoming()) && isValidId(positionId);
+      allow create: if isSignedIn() && isValidPosition(incoming());
       allow update: if isAdmin() && isValidPosition(incoming());
       allow delete: if isAdmin();
     }

@@ -9,19 +9,19 @@ const topics = [
     id: 'mcc',
     title: 'Model Code of Conduct',
     icon: <AlertCircle className="w-5 h-5" />,
-    description: 'A set of guidelines issued by the Election Commission to ensure free and fair elections.'
+    description: 'ECI guidelines for parties and candidates during elections to ensure a level playing field.'
   },
   {
-    id: 'anti_defection',
-    title: 'Anti-Defection Law',
-    icon: <BookOpen className="w-5 h-5" />,
-    description: 'Prevents elected members from switching parties after winning a seat.'
+    id: 'nota',
+    title: 'NOTA (None Of The Above)',
+    icon: <X className="w-5 h-5" />,
+    description: 'Allows voters to officially register a vote of rejection for all candidates in their constituency.'
   },
   {
     id: 'evm_vvpat',
-    title: 'EVM and VVPAT',
+    title: 'EVM & VVPAT 2.0',
     icon: <Cpu className="w-5 h-5" />,
-    description: 'How Electronic Voting Machines and Voter Verifiable Paper Audit Trail work together.'
+    description: 'The hardware workflow that ensures your electronic vote is physically verified by a paper slip.'
   }
 ];
 

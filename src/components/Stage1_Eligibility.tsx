@@ -13,18 +13,18 @@ const Stage1_Eligibility: React.FC = () => {
 
     if (age < 18) {
       setMessage({ 
-        text: "You are not yet eligible to vote in India. You can register when you turn 18.", 
+        text: "You are not yet eligible to vote. In India, you must be 18+ to be added to the electoral roll.", 
         type: 'info' 
       });
     } else if (isRegistered) {
       setMessage({ 
-        text: "You are eligible and registered. Proceed to learn more.", 
+        text: "Eligibility verified! You are on the electoral roll. Proceed to learn about the process.", 
         type: 'success' 
       });
       setTimeout(() => setEligibility(age, true), 1500);
     } else {
       setMessage({ 
-        text: "You are eligible. Here is how to register on voters.eci.gov.in.", 
+        text: "You are eligible but not registered. Visit voters.eci.gov.in (Form 6) to register now.", 
         type: 'info' 
       });
     }

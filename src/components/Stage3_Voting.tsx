@@ -4,10 +4,10 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Box, User, ArrowRight, RotateCcw, CheckCircle2 } from 'lucide-react';
 
 const mockCandidates = [
-  { id: 'c1', name: 'Arun Kumar', party: 'Democratic Front', color: 'bg-orange-500', symbol: 'DF' },
-  { id: 'c2', name: 'Priya Sharma', party: 'National Union', color: 'bg-blue-600', symbol: 'NU' },
-  { id: 'c3', name: 'Rahul Deshmukh', party: 'Green Party', color: 'bg-emerald-500', symbol: 'GP' },
-  { id: 'c4', name: 'S. Vishwanath', party: 'Independent', color: 'bg-gray-500', symbol: 'IND' },
+  { id: 'c1', name: 'Narendra Modi', party: 'Bharatiya Janata Party (NDA)', color: 'bg-orange-500', symbol: 'BJP' },
+  { id: 'c2', name: 'Rahul Gandhi', party: 'Indian National Congress (INDIA)', color: 'bg-blue-600', symbol: 'INC' },
+  { id: 'c3', name: 'Arvind Kejriwal', party: 'Aam Aadmi Party (INDIA)', color: 'bg-blue-400', symbol: 'AAP' },
+  { id: 'c4', name: 'Shashi Tharoor', party: 'Indian National Congress (INDIA)', color: 'bg-blue-600', symbol: 'INC' },
 ];
 
 const Stage3_Voting: React.FC = () => {
