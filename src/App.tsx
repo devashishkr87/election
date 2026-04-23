@@ -7,7 +7,7 @@ import Dashboard from './components/Dashboard';
 import Verifier from './components/Verifier';
 import Chatbot from './components/Chatbot';
 import { motion, AnimatePresence } from 'motion/react';
-import { Scale, ArrowLeft, Moon, Sun, Lock } from 'lucide-react';
+import { Scale, ArrowLeft, Lock } from 'lucide-react';
 
 import { auth } from './lib/firebase';
 import { signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut, User as FirebaseUser } from 'firebase/auth';
@@ -15,10 +15,6 @@ import { signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut, User 
 const AppContent: React.FC = () => {
   const { state, prevStage } = useJourney();
   const [user, setUser] = React.useState<FirebaseUser | null>(null);
-  const [isDark, setIsDark] = React.useState(() => {
-    const saved = localStorage.getItem('civicpulse_theme');
-    return saved === 'dark';
-  });
   const isInIframe = React.useMemo(() => {
     try {
       return window.self !== window.top;
@@ -28,9 +24,8 @@ const AppContent: React.FC = () => {
   }, []);
 
   React.useEffect(() => {
-    document.documentElement.classList.toggle('dark', isDark);
-    localStorage.setItem('civicpulse_theme', isDark ? 'dark' : 'light');
-  }, [isDark]);
+    document.documentElement.classList.add('dark');
+  }, []);
 
   React.useEffect(() => {
     return onAuthStateChanged(auth, (u) => setUser(u));
@@ -65,9 +60,9 @@ const AppContent: React.FC = () => {
   const totalProgress = Math.min(((state.stage - 1) / 3) * 100 + (state.stage === 4 ? 33 : 0), 100);
 
   return (
-    <div className="flex flex-col h-screen bg-[#F9FAFB] dark:bg-[#030712] text-[#111827] dark:text-gray-100 font-sans overflow-hidden select-none transition-colors duration-300">
+    <div className="flex flex-col h-screen bg-[#030712] text-gray-100 font-sans overflow-hidden select-none transition-colors duration-300">
       {/* Header Navigation */}
-      <nav className="h-16 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-[#030712]/80 backdrop-blur-md px-8 flex items-center justify-between shrink-0 z-50">
+      <nav className="h-16 border-b border-gray-800 bg-[#030712]/80 backdrop-blur-md px-8 flex items-center justify-between shrink-0 z-50">
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 bg-[#1A56DB] rounded flex items-center justify-center shadow-lg shadow-blue-500/20">
@@ -76,9 +71,9 @@ const AppContent: React.FC = () => {
             <span className="text-xl font-bold tracking-tight">Civic<span className="text-[#1A56DB]">Pulse</span></span>
           </div>
 
-          <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-gray-50 dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-full">
+          <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-gray-900 border border-gray-800 rounded-full">
             <Lock className="w-3 h-3 text-green-500" />
-            <span className="text-[9px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">End-to-End Verified</span>
+            <span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">End-to-End Verified</span>
           </div>
 
           {state.stage > 1 && (
@@ -94,13 +89,6 @@ const AppContent: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-4 sm:gap-6">
-          <button
-            onClick={() => setIsDark(!isDark)}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-all text-gray-400 hover:text-[#1A56DB]"
-            title="Toggle Dark Mode"
-          >
-            {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-          </button>
           {!user ? (
             <div className="flex flex-col items-end">
               <button 
@@ -141,10 +129,10 @@ const AppContent: React.FC = () => {
 
       <div className="flex flex-1 overflow-hidden relative">
         {/* Sidebar: Journey Progress */}
-        <aside className="hidden lg:flex w-84 border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-[#030712] p-8 flex-col gap-10 overflow-y-auto shrink-0 shadow-[1px_0_0_0_rgba(0,0,0,0.05)] dark:shadow-none">
+        <aside className="hidden lg:flex w-84 border-r border-gray-800 bg-[#030712] p-8 flex-col gap-10 overflow-y-auto shrink-0 shadow-none">
           <div className="space-y-1">
-            <h2 className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Roadmap</h2>
-            <p className="text-xl font-extrabold text-gray-900 dark:text-white tracking-tight">Your Voter Journey</p>
+            <h2 className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Roadmap</h2>
+            <p className="text-xl font-extrabold text-white tracking-tight">Your Voter Journey</p>
           </div>
 
           <div className="space-y-1">
@@ -155,18 +143,18 @@ const AppContent: React.FC = () => {
                     state.stage > s.id 
                       ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' 
                       : state.stage === s.id 
-                        ? 'bg-white dark:bg-gray-900 border-2 border-blue-600 text-blue-600 shadow-xl shadow-blue-500/10 scale-110 z-10' 
-                        : 'border-2 border-gray-100 dark:border-gray-800 text-gray-300 dark:text-gray-700 bg-white dark:bg-gray-900'
+                        ? 'bg-gray-900 border-2 border-blue-600 text-blue-600 shadow-xl shadow-blue-500/10 scale-110 z-10' 
+                        : 'border-2 border-gray-800 text-gray-700 bg-gray-900'
                   }`}>
                     {state.stage > s.id ? '✓' : s.id}
                   </div>
                   {idx < stages.length - 1 && (
-                    <div className={`w-0.5 h-12 transition-colors duration-500 ${state.stage > s.id ? 'bg-blue-600' : 'bg-gray-100 dark:bg-gray-800'}`}></div>
+                    <div className={`w-0.5 h-12 transition-colors duration-500 ${state.stage > s.id ? 'bg-blue-600' : 'bg-gray-800'}`}></div>
                   )}
                 </div>
                 <div className="pt-2">
-                  <p className={`font-bold text-sm transition-colors ${state.stage === s.id ? 'text-blue-600' : 'text-gray-900 dark:text-gray-200'}`}>{s.name}</p>
-                  <p className="text-[10px] text-gray-400 dark:text-gray-500 font-medium uppercase tracking-tight mt-0.5">{s.desc}</p>
+                  <p className={`font-bold text-sm transition-colors ${state.stage === s.id ? 'text-blue-600' : 'text-gray-200'}`}>{s.name}</p>
+                  <p className="text-[10px] text-gray-500 font-medium uppercase tracking-tight mt-0.5">{s.desc}</p>
                 </div>
               </div>
             ))}
@@ -241,14 +229,14 @@ const AppContent: React.FC = () => {
       </div>
 
       {/* Bottom Bar Info */}
-      <footer className="h-auto py-3 bg-white dark:bg-[#030712] border-t border-gray-200 dark:border-gray-800 px-8 flex flex-col sm:flex-row items-center justify-between shrink-0 gap-4">
+      <footer className="h-auto py-3 bg-[#030712] border-t border-gray-800 px-8 flex flex-col sm:flex-row items-center justify-between shrink-0 gap-4">
         <div className="flex items-center gap-3">
           <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-          <span className="text-[8px] sm:text-[9px] text-gray-400 dark:text-gray-500 font-bold uppercase tracking-[0.2em] text-center sm:text-left">Blockchain Audited Backend • 2024 General Elections</span>
+          <span className="text-[8px] sm:text-[9px] text-gray-500 font-bold uppercase tracking-[0.2em] text-center sm:text-left">Blockchain Audited Backend • 2024 General Elections</span>
         </div>
         <div className="flex items-center gap-6">
-          <span className="text-[8px] sm:text-[9px] text-gray-400 dark:text-gray-500 font-bold uppercase tracking-[0.2em] italic">Non-partisan Educational Platform</span>
-          <span className="text-[8px] sm:text-[9px] text-blue-600/50 dark:text-blue-400/30 font-bold uppercase tracking-[0.1em]">© CivicPulse Secure</span>
+          <span className="text-[8px] sm:text-[9px] text-gray-500 font-bold uppercase tracking-[0.2em] italic">Non-partisan Educational Platform</span>
+          <span className="text-[8px] sm:text-[9px] text-blue-400/30 font-bold uppercase tracking-[0.1em]">© CivicPulse Secure</span>
         </div>
       </footer>
     </div>
