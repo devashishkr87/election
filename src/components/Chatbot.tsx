@@ -71,21 +71,21 @@ const Chatbot: React.FC = () => {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="fixed bottom-28 right-8 w-[380px] max-w-[calc(100vw-4rem)] h-[550px] bg-white rounded-2xl shadow-2xl overflow-hidden z-[100] border border-gray-200 flex flex-col"
+            className="fixed bottom-28 right-8 w-[380px] max-w-[calc(100vw-4rem)] h-[550px] bg-white dark:bg-[#030712] rounded-2xl shadow-2xl overflow-hidden z-[100] border border-gray-200 dark:border-gray-800 flex flex-col"
           >
             {/* Header */}
-            <div className="p-6 border-b border-gray-100 flex items-center justify-between">
+            <div className="p-6 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
               <div className="flex items-center gap-3">
                  <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
-                 <h3 className="text-xs font-black uppercase tracking-widest text-[#111827]">Civic Assistant</h3>
+                 <h3 className="text-xs font-black uppercase tracking-widest text-[#111827] dark:text-white">Civic Assistant</h3>
               </div>
-              <button onClick={() => setIsOpen(false)} className="text-gray-300 hover:text-gray-500">
+              <button onClick={() => setIsOpen(false)} className="text-gray-300 hover:text-gray-500 dark:hover:text-gray-100">
                  <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Messages */}
-            <div className="flex-grow overflow-y-auto p-6 space-y-4 bg-gray-50">
+            <div className="flex-grow overflow-y-auto p-6 space-y-4 bg-gray-50 dark:bg-gray-900/50">
               {messages.map((msg, idx) => (
                 <div 
                   key={idx} 
@@ -94,7 +94,7 @@ const Chatbot: React.FC = () => {
                   <div className={`max-w-[85%] p-4 rounded-xl text-xs leading-relaxed font-bold tracking-tight ${
                     msg.role === 'user' 
                     ? 'bg-[#1A56DB] text-white rounded-tr-none' 
-                    : 'bg-white border border-gray-200 text-[#111827] rounded-tl-none'
+                    : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[#111827] dark:text-gray-100 rounded-tl-none shadow-sm'
                   }`}>
                     {msg.content}
                   </div>
@@ -102,10 +102,10 @@ const Chatbot: React.FC = () => {
               ))}
               {loading && (
                 <div className="flex justify-start">
-                  <div className="bg-white border border-gray-200 p-4 rounded-xl rounded-tl-none flex gap-1.5 items-center">
-                    <div className="w-1 h-1 bg-gray-400 rounded-full animate-bounce [animation-delay:-0.3s]" />
-                    <div className="w-1 h-1 bg-gray-400 rounded-full animate-bounce [animation-delay:-0.15s]" />
-                    <div className="w-1 h-1 bg-gray-400 rounded-full animate-bounce" />
+                  <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 rounded-xl rounded-tl-none flex gap-1.5 items-center">
+                    <div className="w-1 h-1 bg-gray-400 dark:bg-gray-500 rounded-full animate-bounce [animation-delay:-0.3s]" />
+                    <div className="w-1 h-1 bg-gray-400 dark:bg-gray-500 rounded-full animate-bounce [animation-delay:-0.15s]" />
+                    <div className="w-1 h-1 bg-gray-400 dark:bg-gray-500 rounded-full animate-bounce" />
                   </div>
                 </div>
               )}
@@ -113,7 +113,7 @@ const Chatbot: React.FC = () => {
             </div>
 
             {/* Input */}
-            <div className="p-4 border-t border-gray-100">
+            <div className="p-4 border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-[#030712]">
               <div className="flex gap-2">
                 <input 
                   type="text" 
@@ -121,12 +121,12 @@ const Chatbot: React.FC = () => {
                   onChange={(e) => setInput(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && handleSend()}
                   placeholder="Ask a question..."
-                  className="flex-grow px-4 py-3 bg-gray-50 rounded-lg outline-none text-xs font-bold border border-transparent focus:border-gray-200 transition-all font-sans"
+                  className="flex-grow px-4 py-3 bg-gray-50 dark:bg-gray-900 rounded-lg outline-none text-xs font-bold border border-transparent focus:border-blue-600 dark:focus:border-blue-500 transition-all font-sans text-gray-900 dark:text-white"
                 />
                 <button 
                   onClick={handleSend}
                   disabled={!input.trim() || loading}
-                  className="p-3 bg-[#111827] text-white rounded-lg hover:bg-black transition-all disabled:opacity-30"
+                  className="p-3 bg-[#111827] dark:bg-blue-600 text-white rounded-lg hover:bg-black dark:hover:bg-blue-700 transition-all disabled:opacity-30 shadow-md"
                 >
                   <Send className="w-4 h-4" />
                 </button>

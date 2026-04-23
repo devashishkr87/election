@@ -31,15 +31,15 @@ const Stage1_Eligibility: React.FC = () => {
   };
 
   return (
-    <div className="bg-white rounded-2xl p-6 sm:p-10 shadow-sm border border-gray-200">
-      <div className="mb-10">
-        <h2 className="text-3xl font-bold text-gray-900 mb-2 tracking-tight">Are you ready to vote?</h2>
-        <p className="text-gray-500 text-sm font-medium">First, let's check your eligibility for the upcoming Indian General Elections.</p>
+    <div className="glass-card p-6 sm:p-12">
+      <div className="mb-12">
+        <h2 className="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white mb-3 tracking-tight">Are you ready to vote?</h2>
+        <p className="text-gray-500 dark:text-gray-400 text-base font-medium leading-relaxed">Let's verify your status for the upcoming Indian General Elections to ensure you're part of the world's largest democratic exercise.</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-8">
+      <form onSubmit={handleSubmit} className="space-y-10">
         <div className="space-y-3">
-          <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em]">Your Age</label>
+          <label className="block text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.3em]">Your Age (Years)</label>
           <input 
             type="number" 
             min="1" 
@@ -47,27 +47,27 @@ const Stage1_Eligibility: React.FC = () => {
             required 
             value={age}
             onChange={(e) => setAge(e.target.value ? parseInt(e.target.value) : '')}
-            className="w-full px-5 py-4 rounded-xl bg-gray-50 border border-gray-200 focus:border-[#1A56DB] focus:bg-white transition-all outline-none text-lg font-bold"
-            placeholder="Enter your age"
+            className="w-full px-6 py-5 rounded-2xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-800 focus:border-blue-600 dark:focus:border-blue-600 transition-all outline-none text-2xl font-black text-gray-900 dark:text-white"
+            placeholder="00"
           />
         </div>
 
         <div className="space-y-4">
-          <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em]">Voter Registration Status</label>
+          <label className="block text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.3em]">Electoral Registration Status</label>
           <div className="grid grid-cols-2 gap-4">
             <button
               type="button"
               onClick={() => setIsRegistered(true)}
-              className={`px-6 py-4 rounded-xl border font-bold transition-all text-sm uppercase tracking-wide ${isRegistered === true ? 'border-[#1A56DB] bg-blue-50 text-[#1A56DB]' : 'border-gray-200 bg-white text-gray-500 hover:border-gray-400'}`}
+              className={`px-6 py-5 rounded-2xl border-2 font-black transition-all text-[11px] uppercase tracking-widest ${isRegistered === true ? 'border-blue-600 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : 'border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-400 dark:text-gray-600 hover:border-gray-300 dark:hover:border-gray-700'}`}
             >
-              Registered
+              Confirmed Registered
             </button>
             <button
               type="button"
               onClick={() => setIsRegistered(false)}
-              className={`px-6 py-4 rounded-xl border font-bold transition-all text-sm uppercase tracking-wide ${isRegistered === false ? 'border-[#1A56DB] bg-blue-50 text-[#1A56DB]' : 'border-gray-200 bg-white text-gray-500 hover:border-gray-400'}`}
+              className={`px-6 py-5 rounded-2xl border-2 font-black transition-all text-[11px] uppercase tracking-widest ${isRegistered === false ? 'border-blue-600 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : 'border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-400 dark:text-gray-600 hover:border-gray-300 dark:hover:border-gray-700'}`}
             >
-              Not Yet
+              Not Registered Yet
             </button>
           </div>
         </div>
@@ -75,26 +75,26 @@ const Stage1_Eligibility: React.FC = () => {
         <button 
           type="submit" 
           disabled={age === '' || isRegistered === null}
-          className="w-full py-5 bg-[#111827] text-white rounded-xl font-bold text-sm uppercase tracking-[0.2em] hover:bg-black transition-all shadow-lg shadow-gray-200 disabled:opacity-30 disabled:shadow-none"
+          className="btn-primary w-full py-6 rounded-2xl"
         >
-          Check Veracity
+          Verify Voting Status
         </button>
       </form>
 
       {message && (
-        <div className={`mt-10 p-6 rounded-xl border ${
-          message.type === 'success' ? 'bg-green-50 border-green-100 text-green-700' : 
-          'bg-blue-50 border-blue-100 text-[#1A56DB]'
+        <div className={`mt-12 p-8 rounded-[2rem] border-2 ${
+          message.type === 'success' ? 'bg-green-50/50 dark:bg-green-900/10 border-green-100 dark:border-green-900/30 text-green-700 dark:text-green-400' : 
+          'bg-blue-50/50 dark:bg-blue-900/10 border-blue-100 dark:border-blue-900/30 text-blue-600 dark:text-blue-400'
         }`}>
-          <div className="flex items-center gap-3">
-             <div className={`w-2 h-2 rounded-full ${message.type === 'success' ? 'bg-green-500' : 'bg-blue-500 animate-pulse'}`}></div>
-             <p className="font-bold text-sm uppercase tracking-tight">{message.text}</p>
+          <div className="flex items-start gap-4">
+             <div className={`mt-1 w-2.5 h-2.5 rounded-full flex-shrink-0 ${message.type === 'success' ? 'bg-green-500' : 'bg-blue-500 animate-pulse'}`}></div>
+             <div className="space-y-4">
+                <p className="font-bold text-base leading-relaxed tracking-tight">{message.text}</p>
+                {message.text.includes('voters.eci.gov.in') && (
+                  <a href="https://voters.eci.gov.in" target="_blank" rel="noopener noreferrer" className="inline-block px-6 py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] hover:scale-105 transition-transform">Visit Electoral Portal</a>
+                )}
+             </div>
           </div>
-          {message.text.includes('voters.eci.gov.in') && (
-            <div className="mt-4">
-              <a href="https://voters.eci.gov.in" target="_blank" rel="noopener noreferrer" className="inline-block px-5 py-2.5 bg-[#111827] text-white rounded-lg text-[10px] font-black uppercase tracking-widest">Visit Official Portal</a>
-            </div>
-          )}
         </div>
       )}
     </div>

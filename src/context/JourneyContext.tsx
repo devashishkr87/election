@@ -20,6 +20,7 @@ interface JourneyContextType {
   state: JourneyState;
   setEligibility: (age: number, isRegistered: boolean) => void;
   completeEducation: () => void;
+  completeResearch: () => void;
   confirmVote: (vote: NonNullable<JourneyState['voteConfirmed']>) => void;
   resetJourney: () => void;
   prevStage: () => void;
@@ -62,8 +63,12 @@ export const JourneyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setState(prev => ({ ...prev, educationComplete: true, stage: 3 }));
   };
 
+  const completeResearch = () => {
+    setState(prev => ({ ...prev, stage: 4 }));
+  };
+
   const confirmVote = (vote: NonNullable<JourneyState['voteConfirmed']>) => {
-    setState(prev => ({ ...prev, voteConfirmed: vote, stage: 4 }));
+    setState(prev => ({ ...prev, voteConfirmed: vote }));
   };
 
   const resetJourney = () => {
@@ -78,7 +83,7 @@ export const JourneyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   return (
-    <JourneyContext.Provider value={{ state, setEligibility, completeEducation, confirmVote, resetJourney, prevStage }}>
+    <JourneyContext.Provider value={{ state, setEligibility, completeEducation, completeResearch, confirmVote, resetJourney, prevStage }}>
       {children}
     </JourneyContext.Provider>
   );

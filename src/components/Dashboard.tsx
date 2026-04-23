@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { useJourney } from '../context/JourneyContext';
+import { collection, query, where, getDocs, setDoc, doc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { Search, Sliders, ChevronDown, User, FileText, Scale, Loader2, X } from 'lucide-react';
+import { Search, Sliders, ChevronDown, User, FileText, Scale, Loader2, X, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface Candidate {
@@ -11,14 +12,23 @@ interface Candidate {
   constituency: string;
   state: string;
   education: string;
+  experience: string;
   criminal_cases: number;
   assets: number;
   manifestoSummary?: string;
+  manifestoSectors?: {
+    economy: string;
+    education: string;
+    healthcare: string;
+    environment: string;
+  };
   scores?: {
     economy: number;
     education: number;
     healthcare: number;
     environment: number;
+    integrity?: number;
+    transparency?: number;
   }
 }
 
@@ -34,6 +44,7 @@ const constituenciesByState: Record<string, string[]> = {
 const Dashboard: React.FC = () => {
   const [state, setState] = useState("");
   const [constituency, setConstituency] = useState("");
+  const [activeTab, setActiveTab] = useState<keyof NonNullable<Candidate['manifestoSectors']>>('economy');
   const [priorities, setPriorities] = useState({
     economy: 3,
     education: 3,
@@ -46,6 +57,8 @@ const Dashboard: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [activeManifesto, setActiveManifesto] = useState<Candidate | null>(null);
+
+  const { completeResearch } = useJourney();
 
   const getIntegrityScore = (cases: number) => {
     if (cases === 0) return 5;
@@ -112,9 +125,16 @@ const Dashboard: React.FC = () => {
           state: "Uttar Pradesh", 
           constituency: "Varanasi", 
           education: "Masters in Political Science", 
+          experience: "Chief Minister (2001-14), Prime Minister (2014-Present)",
           criminal_cases: 0, 
           assets: 302, 
-          manifestoSummary: "Focus on 'Viksit Bharat 2047'. Key pillars: Infrastructure growth, digital economy, 'Nari Shakti', and global leadership. Promising universal health coverage and semiconductor hub status.",
+          manifestoSummary: "The 'Viksit Bharat' vision aims for a developed India by 2047.",
+          manifestoSectors: {
+            economy: "Transformation into a Global Manufacturing Hub, focus on Gati Shakti (Infra), and reaching $5 Trillion GDP through digital public infrastructure.",
+            education: "Implementation of New Education Policy (NEP), focus on vocational training, and setting up thousands of PM-SHRI schools.",
+            healthcare: "Universal health coverage via Ayushman Bharat, expansion of Jan Aushadhi Kendras for affordable medicine, and strengthening AIIMS network.",
+            environment: "Goal of Net Zero by 2070, focus on Green Hydrogen Mission, and leading the International Solar Alliance."
+          },
           scores: { economy: 5, education: 4, healthcare: 4, environment: 3 } 
         },
         { 
@@ -123,9 +143,16 @@ const Dashboard: React.FC = () => {
           state: "Kerala", 
           constituency: "Wayanad", 
           education: "M.Phil (Cambridge)", 
+          experience: "Member of Parliament (2004-Present)",
           criminal_cases: 1, 
           assets: 2000, 
-          manifestoSummary: "The 'Nyay' Patra focus: 25 guarantees including generic support for youth employment, legal MSP for farmers, and ₹1 lakh annual transfer to poor women via 'Mahalakshmi' scheme.",
+          manifestoSummary: "The 'Nyay' Patra promises justice across five pillars for social equity.",
+          manifestoSectors: {
+            economy: "Mahalakshmi scheme (₹1 Lakh/year to poor women), legal MSP for farmers, and apprenticeship rights for youth.",
+            education: "Focus on constitutional values in curriculum, increasing scholarships for SC/ST/OBC, and standardizing quality in state schools.",
+            healthcare: "Right to Health Act, doubling healthcare expenditure to 3% of GDP, and universal free diagnostics and medicines in public hospitals.",
+            environment: "Establishment of a high-level Green Transition Fund and focus on sustainable urban planning with clean air targets."
+          },
           scores: { economy: 3, education: 5, healthcare: 5, environment: 4 } 
         },
         { 
@@ -134,9 +161,16 @@ const Dashboard: React.FC = () => {
           state: "Delhi", 
           constituency: "New Delhi", 
           education: "B.Tech (IIT Kharagpur)", 
+          experience: "IRS Officer, RTI Activist, Chief Minister of Delhi (2015-Present)",
           criminal_cases: 2, 
           assets: 344, 
-          manifestoSummary: "Focus on 'Delhi Model' of governance: World-class free education (Mohalla Clinics), free electricity/water, and high transparency score through digital tracking.",
+          manifestoSummary: "Focus on 'Delhi Model' of governance: education, healthcare, and utilities.",
+          manifestoSectors: {
+            economy: "Focus on MSMEs, simplifying business regulation, and boosting employment through green energy projects.",
+            education: "Expansion of excellence schools, entrepreneurship mindset curriculum, and free higher education for top performers.",
+            healthcare: "Universal scale Mohalla Clinics, free diagnostics, and a three-tier public health system (Mohalla, Polyclinic, Hospital).",
+            environment: "Tree plantation drives, strict air quality monitoring, and 100% electric bus conversion by 2025."
+          },
           scores: { economy: 4, education: 5, healthcare: 5, environment: 3 } 
         },
         { 
@@ -145,9 +179,16 @@ const Dashboard: React.FC = () => {
           state: "Kerala", 
           constituency: "Thiruvananthapuram", 
           education: "Ph.D (Tufts)", 
+          experience: "Under-Secretary-General UN, MP (2009-Present), Author",
           criminal_cases: 0, 
           assets: 5500, 
-          manifestoSummary: "Emphasis on global diplomacy, intellectual capital, and urban development in Kerala. Advocating for educational reforms and digital inclusion.",
+          manifestoSummary: "Emphasis on global diplomacy, intellectual capital, and urban development.",
+          manifestoSectors: {
+            economy: "Promoting knowledge-based industries, IT exports, and urban micro-infrastructure for Thiruvananthapuram.",
+            education: "Globalizing Indian universities, digital literacy for rural Kerala, and vocational integration.",
+            healthcare: "Strengthening public-private health partnerships and specialized cancer care units in southern Kerala.",
+            environment: "Coastal protection against climate change, conservation of Western Ghats, and marine ecosystem restoration."
+          },
           scores: { economy: 4, education: 5, healthcare: 4, environment: 4 } 
         }
       ];
@@ -197,10 +238,10 @@ const Dashboard: React.FC = () => {
 
   return (
     <div className="space-y-12 pb-20">
-      <div className="bg-white rounded-2xl p-6 sm:p-10 border border-gray-200">
+      <div className="glass-card p-6 sm:p-10">
         <div className="mb-12">
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#111827] mb-3 tracking-tight">Match My Vote: GC 2024</h2>
-          <p className="text-gray-500 text-base sm:text-lg font-medium">Compare national candidates based on YOUR priorities. Derived from ECI declarations.</p>
+          <h2 className="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white mb-3 tracking-tight">Match My Vote: GC 2024</h2>
+          <p className="text-gray-500 dark:text-gray-400 text-base sm:text-lg font-medium leading-relaxed">Compare national candidates based on YOUR priorities. Derived from ECI official archives.</p>
         </div>
 
         <div className="grid md:grid-cols-2 gap-12">
@@ -208,32 +249,32 @@ const Dashboard: React.FC = () => {
           <div className="space-y-8">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2 text-left">
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Election State</label>
-                <div className="relative">
+                <label className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest">Election State</label>
+                <div className="relative group">
                   <select 
                     value={state}
                     onChange={(e) => { setState(e.target.value); setConstituency(""); }}
-                    className="w-full pl-5 pr-10 py-4 rounded-xl bg-gray-50 border border-gray-200 focus:border-[#1A56DB] appearance-none font-bold text-gray-700 outline-none transition-all"
+                    className="w-full pl-5 pr-10 py-4 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-800 focus:border-blue-600 appearance-none font-bold text-gray-700 dark:text-gray-200 outline-none transition-all cursor-pointer"
                   >
                     <option value="">Select State</option>
                     {indianStates.map(s => <option key={s} value={s}>{s}</option>)}
                   </select>
-                  <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+                  <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 group-hover:text-blue-600 pointer-events-none transition-colors" />
                 </div>
               </div>
               <div className="space-y-2 text-left">
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Area/Constituency</label>
-                <div className="relative">
+                <label className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest">Area/Constituency</label>
+                <div className="relative group">
                   <select 
                     value={constituency}
                     onChange={(e) => setConstituency(e.target.value)}
                     disabled={!state}
-                    className="w-full pl-5 pr-10 py-4 rounded-xl bg-gray-50 border border-gray-200 focus:border-[#1A56DB] appearance-none font-bold text-gray-700 outline-none disabled:opacity-50 transition-all"
+                    className="w-full pl-5 pr-10 py-4 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-800 focus:border-blue-600 appearance-none font-bold text-gray-700 dark:text-gray-200 outline-none disabled:opacity-30 transition-all cursor-pointer"
                   >
                     <option value="">Select Area</option>
                     {state && constituenciesByState[state].map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
-                  <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+                  <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 group-hover:text-blue-600 pointer-events-none transition-colors" />
                 </div>
               </div>
             </div>
@@ -241,7 +282,7 @@ const Dashboard: React.FC = () => {
             <button 
               onClick={fetchCandidates}
               disabled={!state || !constituency || loading}
-              className="w-full py-5 bg-[#111827] text-white rounded-xl font-bold uppercase tracking-[0.2em] text-sm shadow-xl shadow-gray-200 hover:bg-black transition-all flex items-center justify-center gap-3 disabled:opacity-50"
+              className="btn-primary w-full flex items-center justify-center gap-3"
             >
               {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <><Search className="w-5 h-5" /> Analyze Pool</>}
             </button>
@@ -249,20 +290,20 @@ const Dashboard: React.FC = () => {
 
           {/* Right: Sliders */}
           <div className="space-y-6">
-            <h3 className="flex items-center gap-2 text-xs font-black text-gray-400 uppercase tracking-widest mb-6">
+            <h3 className="flex items-center gap-2 text-xs font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-6">
               <Sliders className="w-4 h-4" /> Personal Weights
             </h3>
             {Object.entries(priorities).map(([key, val]) => (
               <div key={key} className="space-y-2">
                 <div className="flex justify-between items-center text-[11px] font-bold uppercase tracking-tight">
-                  <label className="text-gray-500">{key}</label>
-                  <span className="text-gray-900">Level {val}</span>
+                  <label className="text-gray-500 dark:text-gray-400">{key}</label>
+                  <span className="text-gray-900 dark:text-gray-200 font-mono">Level {val}</span>
                 </div>
                 <input 
                   type="range" min="1" max="5" step="1" 
                   value={val}
                   onChange={(e) => setPriorities(prev => ({ ...prev, [key]: parseInt(e.target.value) }))}
-                  className="w-full h-1 bg-gray-100 rounded-lg appearance-none cursor-pointer accent-[#1A56DB]"
+                  className="w-full h-1 bg-gray-100 dark:bg-gray-800 rounded-lg appearance-none cursor-pointer accent-blue-600"
                 />
               </div>
             ))}
@@ -275,7 +316,7 @@ const Dashboard: React.FC = () => {
           {loading ? (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               {[1, 2].map(i => (
-                <div key={i} className="bg-white rounded-2xl p-8 h-96 animate-pulse border border-gray-200" />
+                <div key={i} className="glass-card p-8 h-96 animate-pulse" />
               ))}
             </div>
           ) : hasSearched && candidates.length > 0 ? (
@@ -287,158 +328,265 @@ const Dashboard: React.FC = () => {
               {candidates.map((cand) => {
                 const score = calculateMatchScore(cand.scores);
                 return (
-                  <div key={cand.id} className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col group hover:border-[#1A56DB] transition-all">
+                  <div key={cand.id} className="glass-card overflow-hidden flex flex-col group hover:ring-2 hover:ring-blue-500/50 transition-all scale-100 hover:scale-[1.02]">
                     <div className="p-6 sm:p-8 flex flex-col sm:flex-row gap-6 relative">
-                      <div className="w-20 h-20 sm:w-24 sm:h-24 bg-gray-100 rounded-xl flex-shrink-0 flex items-center justify-center text-3xl">
+                      <div className="w-20 h-20 sm:w-24 sm:h-24 bg-gray-100 dark:bg-gray-800 rounded-2xl flex-shrink-0 flex items-center justify-center text-3xl shadow-inner border border-gray-100 dark:border-gray-700">
                         👤
                       </div>
-                      <div className="flex-1 min-w-0 pr-16 sm:pr-20">
+                      <div className="flex-1 min-w-0 pr-16 sm:pr-24">
                         <div className="mb-4">
-                          <h3 className="text-xl font-bold text-gray-900 tracking-tight break-words">{cand.name}</h3>
-                          <p className="text-sm text-blue-600 font-bold uppercase tracking-wider truncate">{cand.party}</p>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-4">
-                           <div className="min-w-0">
-                              <span className="text-[9px] font-black text-gray-400 uppercase block tracking-widest mb-0.5">Education</span>
-                              <span className="text-xs font-bold text-gray-800 break-words">{cand.education}</span>
-                           </div>
-                           <div className="sm:text-right">
-                              <span className="text-[9px] font-black text-gray-400 uppercase block tracking-widest mb-0.5">Assets</span>
-                              <span className="text-xs font-bold text-gray-800">{formatCurrency(cand.assets)}</span>
-                           </div>
-                           <div className="col-span-1 sm:col-span-2">
-                              <span className="text-[9px] font-black text-gray-400 uppercase block tracking-widest mb-0.5">Criminal Record</span>
-                              <span className={`text-xs font-bold ${cand.criminal_cases > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                                {cand.criminal_cases === 0 ? "Verified Clean Record" : `${cand.criminal_cases} Cases Pending`}
-                              </span>
-                           </div>
-                        </div>
-                      </div>
-                      <div className="absolute top-6 sm:top-8 right-6 sm:right-8 text-right">
-                        <div className="text-2xl sm:text-3xl font-black text-[#1A56DB] tracking-tighter leading-none">{score}%</div>
-                        <div className="text-[8px] font-bold text-gray-400 uppercase tracking-tight mt-1">Match</div>
-                      </div>
-                    </div>
-
-                    <div className="px-6 sm:px-8 pb-6 sm:pb-8 pt-4 border-t border-gray-50 flex-grow">
-                        <div className="flex items-center justify-between mb-4">
-                          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em]">Match Logic Breakdown</p>
-                          <div className="flex gap-1.5">
-                            <span className="px-2 py-0.5 bg-blue-50 text-[#1A56DB] text-[8px] font-bold rounded-md uppercase">Policy</span>
-                            <span className="px-2 py-0.5 bg-orange-50 text-orange-600 text-[8px] font-bold rounded-md uppercase">Civic Profile</span>
+                          <h3 className="text-xl font-black text-gray-900 dark:text-white tracking-tight break-words">{cand.name}</h3>
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="text-[9px] px-2 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 font-extrabold rounded uppercase tracking-widest">{cand.party}</span>
                           </div>
                         </div>
-                        <div className="space-y-4">
-                          {Object.entries(cand.scores || {}).map(([key, val]) => (
-                            <div key={key}>
-                              <div className="flex justify-between text-[11px] font-bold mb-1.5 uppercase tracking-wide">
-                                <span className={['integrity', 'transparency'].includes(key) ? 'text-orange-600' : 'text-gray-600'}>
-                                  {key}
-                                </span>
-                                <span className={['integrity', 'transparency'].includes(key) ? 'text-orange-600' : 'text-[#1A56DB]'}>
-                                  {(val as number) * 20}% Match
-                                </span>
-                              </div>
-                              <div className="w-full bg-gray-100 h-1 rounded-full overflow-hidden">
-                                <motion.div 
-                                  initial={{ width: 0 }}
-                                  animate={{ width: `${(val as number) * 20}%` }}
-                                  className={`h-full ${['integrity', 'transparency'].includes(key) ? 'bg-orange-500' : 'bg-[#1A56DB]'}`}
-                                />
-                              </div>
-                            </div>
-                          ))}
+
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                          <div className="space-y-1 text-left">
+                            <p className="text-[8px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Education</p>
+                            <p className="text-[10px] font-black text-gray-700 dark:text-gray-300 truncate">{cand.education}</p>
+                          </div>
+                          <div className="space-y-1 text-left">
+                            <p className="text-[8px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Experience</p>
+                            <p className="text-[10px] font-black text-gray-700 dark:text-gray-300 truncate">{cand.experience}</p>
+                          </div>
+                          <div className="space-y-1 text-left">
+                            <p className="text-[8px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Net Worth</p>
+                            <p className="text-[10px] font-black text-gray-700 dark:text-gray-300">{formatCurrency(cand.assets)}</p>
+                          </div>
+                          <div className="space-y-1 text-left">
+                            <p className="text-[8px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Legal</p>
+                            <p className={`text-[10px] font-black uppercase ${cand.criminal_cases === 0 ? 'text-green-600' : 'text-orange-500'}`}>
+                              {cand.criminal_cases === 0 ? 'Clean' : `${cand.criminal_cases} Cases`}
+                            </p>
+                          </div>
                         </div>
+
+                        <div className="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-100 dark:border-gray-800 mb-4">
+                          <p className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest mb-2">Manifesto Summary</p>
+                          <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed font-medium">
+                            {cand.manifestoSummary}
+                          </p>
+                          <div className="mt-3 flex flex-wrap gap-2">
+                             {cand.manifestoSectors && Object.keys(cand.manifestoSectors).map(sector => (
+                               <span key={sector} className="px-2 py-0.5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded text-[8px] font-black uppercase tracking-tighter text-gray-400 dark:text-gray-500">
+                                 {sector}
+                               </span>
+                             ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="absolute top-8 right-8 text-center flex flex-col items-center">
+                        <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center">
+                          <svg className="w-full h-full transform -rotate-90">
+                            <circle cx="50%" cy="50%" r="40%" stroke="currentColor" strokeWidth="4" fill="transparent" className="text-gray-100 dark:text-gray-800" />
+                            <circle cx="50%" cy="50%" r="40%" stroke="currentColor" strokeWidth="6" fill="transparent" strokeDasharray="251.2" strokeDashoffset={251.2 - (251.2 * score) / 100} className="text-blue-600 transition-all duration-1000 ease-out" />
+                          </svg>
+                          <span className="absolute text-sm sm:text-lg font-black text-gray-900 dark:text-white">{score}%</span>
+                        </div>
+                        <span className="text-[8px] font-black text-gray-400 uppercase tracking-widest mt-2">Match</span>
+                      </div>
                     </div>
 
-                    <button 
-                      onClick={() => setActiveManifesto(cand)}
-                      className="w-full py-5 bg-[#1A56DB] text-white font-bold tracking-[0.15em] uppercase text-xs hover:bg-blue-700 transition-all"
-                    >
-                      Read Full Manifesto
-                    </button>
+                    <div className="p-8 space-y-10 bg-gray-50/50 dark:bg-gray-800/20 border-t border-gray-100 dark:border-gray-800">
+                      <div className="space-y-6">
+                        <div className="flex items-center justify-between">
+                           <h4 className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                             <Sliders className="w-3 h-3" /> Priority Alignment Breakdown
+                           </h4>
+                           <span className="text-[8px] font-bold text-gray-400 uppercase tracking-widest">Candidate Score vs Your Priority</span>
+                        </div>
+                        
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-6">
+                          {Object.entries(priorities).map(([key, userWeight]) => {
+                            const k = key as keyof typeof cand.scores;
+                            const candScore = cand.scores?.[k] || 3;
+                            const alignment = (candScore / 5) * 100;
+                            
+                            return (
+                              <div key={key} className="space-y-2">
+                                <div className="flex justify-between items-center">
+                                  <span className="text-[9px] font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">{key}</span>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-[10px] font-black text-gray-900 dark:text-white">{candScore}/5</span>
+                                    <div className="flex gap-0.5">
+                                      {[1, 2, 3, 4, 5].map(i => (
+                                        <div 
+                                          key={i} 
+                                          className={`w-1 h-1 rounded-full ${i <= userWeight ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-700'}`} 
+                                        />
+                                      ))}
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden relative">
+                                  <motion.div 
+                                    initial={{ width: 0 }}
+                                    animate={{ width: `${alignment}%` }}
+                                    transition={{ duration: 1, ease: "easeOut" }}
+                                    className={`h-full rounded-full ${alignment >= 80 ? 'bg-green-500' : alignment >= 60 ? 'bg-blue-600' : 'bg-orange-500'}`}
+                                  />
+                                  {/* Maker for User Priority Level */}
+                                  <div 
+                                    className="absolute top-0 bottom-0 w-0.5 bg-gray-900 dark:bg-white z-10 opacity-30"
+                                    style={{ left: `${(userWeight / 5) * 100}%` }}
+                                  />
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <button 
+                        onClick={() => setActiveManifesto(cand)}
+                        className="w-full py-4 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-black text-gray-900 dark:text-gray-200 uppercase tracking-[0.2em] hover:border-blue-600 dark:hover:border-blue-600 transition-all flex items-center justify-center gap-2 group/btn shadow-sm"
+                      >
+                        <FileText className="w-4 h-4 text-blue-600 group-hover/btn:scale-110 transition-transform" /> Read Full Manifesto & Background
+                      </button>
+                    </div>
                   </div>
                 );
               })}
             </motion.div>
-          ) : hasSearched ? (
-            <div className="bg-white rounded-3xl p-16 text-center border-2 border-dashed border-gray-200">
-               <div className="max-w-md mx-auto space-y-6">
-                <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4 text-gray-300">
-                   <Search className="w-8 h-8" />
-                </div>
-                <div>
-                  <p className="text-gray-900 font-black text-xl tracking-tight mb-2">No records found yet</p>
-                  <p className="text-gray-500 text-sm font-medium leading-relaxed">We haven't indexed data for {constituency} in this environment yet. Would you like to seed the database with verified national candidate data?</p>
-                </div>
-                <button 
-                  onClick={seedData}
-                  disabled={loading}
-                  className="px-8 py-4 bg-[#1A56DB] text-white rounded-xl font-bold uppercase tracking-widest text-xs hover:bg-blue-700 transition-all shadow-lg shadow-blue-100 flex items-center gap-3 mx-auto disabled:opacity-50"
-                >
-                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Seed Verified 2024 Data</>}
-                </button>
-               </div>
+          ) : hasSearched && candidates.length === 0 ? (
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="glass-card p-20 text-center space-y-6"
+            >
+              <div className="w-20 h-20 bg-gray-50 dark:bg-gray-900 rounded-3xl flex items-center justify-center mx-auto border border-gray-100 dark:border-gray-800">
+                <Search className="w-8 h-8 text-gray-400" />
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-2xl font-black text-gray-900 dark:text-white uppercase tracking-tight">No Records Indexed</h3>
+                <p className="text-gray-500 dark:text-gray-400 text-sm max-w-sm mx-auto font-medium">Official data for {constituency} hasn't been cached in our environment yet.</p>
+              </div>
+              <button 
+                onClick={seedData}
+                className="btn-primary"
+              >
+                Seed Verified 2024 Data
+              </button>
+            </motion.div>
+          ) : (
+            <div className="glass-card p-20 text-center space-y-6 opacity-60 grayscale">
+              <div className="w-20 h-20 bg-gray-50 dark:bg-gray-900 rounded-3xl flex items-center justify-center mx-auto border border-gray-100 dark:border-gray-800">
+                <Sliders className="w-8 h-8 text-gray-300" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-xl font-black text-gray-400 uppercase tracking-widest">Analysis Pending</h3>
+                <p className="text-[10px] font-black text-gray-300 uppercase tracking-widest">Select constituency above</p>
+              </div>
             </div>
-          ) : null}
+          )}
         </AnimatePresence>
 
         <AnimatePresence>
           {activeManifesto && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-gray-900/40 backdrop-blur-sm">
+            <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 sm:p-12">
               <motion.div 
-                initial={{ scale: 0.95, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.95, opacity: 0 }}
-                className="relative w-full max-w-2xl bg-white rounded-3xl p-6 sm:p-10 shadow-2xl border border-gray-100 max-h-[90vh] overflow-y-auto"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setActiveManifesto(null)}
+                className="absolute inset-0 bg-[#030712]/80 backdrop-blur-md"
+              />
+              <motion.div 
+                layoutId={`modal-${activeManifesto.id}`}
+                initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                className="glass-card w-full max-w-3xl max-h-[90vh] overflow-y-auto relative z-10 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.5)] border-gray-200 dark:border-gray-800"
               >
                 <button 
                   onClick={() => setActiveManifesto(null)}
-                  className="absolute top-8 right-8 p-1.5 hover:bg-gray-50 rounded-lg transition-all"
+                  className="absolute top-8 right-8 p-1.5 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg transition-all"
                 >
                   <X className="w-6 h-6 text-gray-400" />
                 </button>
 
-                <div className="space-y-10">
+                <div className="p-10 space-y-10">
                   <div className="flex items-center gap-6">
-                    <div className="w-20 h-20 bg-gray-50 rounded-2xl flex items-center justify-center text-3xl">👤</div>
+                    <div className="w-24 h-24 bg-gray-50 dark:bg-gray-900 rounded-[2rem] flex items-center justify-center text-4xl shadow-inner border border-gray-100 dark:border-gray-800">👤</div>
                     <div className="space-y-1">
-                      <h3 className="text-3xl font-black text-gray-900 tracking-tight leading-none">{activeManifesto.name}</h3>
-                      <p className="text-blue-600 font-bold uppercase tracking-widest text-xs">{activeManifesto.party}</p>
+                      <h3 className="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white tracking-tight leading-none">{activeManifesto.name}</h3>
+                      <p className="text-blue-600 dark:text-blue-400 font-black uppercase tracking-[0.2em] text-xs mt-1">{activeManifesto.party}</p>
                     </div>
                   </div>
 
-                  <div className="space-y-6">
-                    <div className="space-y-3">
-                      <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Election Manifesto (Official Summary)</h4>
-                      <div className="p-8 bg-gray-50 rounded-3xl border border-gray-100 italic text-xl text-gray-800 leading-relaxed font-bold tracking-tight">
-                        "{activeManifesto.manifestoSummary || "No official summary indexed for this candidate yet."}"
+                  <div className="space-y-8">
+                    <div className="space-y-6">
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.3em]">Detailed Manifesto (by Sector)</h4>
+                        <div className="flex bg-gray-100 dark:bg-gray-900 p-1 rounded-xl">
+                          {(['economy', 'education', 'healthcare', 'environment'] as const).map(tab => (
+                            <button
+                              key={tab}
+                              onClick={() => setActiveTab(tab)}
+                              className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === tab ? 'bg-white dark:bg-gray-800 text-blue-600 shadow-sm' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'}`}
+                            >
+                              {tab}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      
+                      <div className="p-10 bg-gray-50 dark:bg-gray-900/50 rounded-[2.5rem] border border-gray-100 dark:border-gray-800 shadow-inner">
+                        <p className="text-lg sm:text-xl text-gray-800 dark:text-gray-200 leading-relaxed font-medium tracking-tight whitespace-pre-line">
+                          {activeManifesto.manifestoSectors?.[activeTab] || activeManifesto.manifestoSummary || "Official policy details pending ECI validation."}
+                        </p>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                       <div className="p-4 bg-white border border-gray-200 rounded-xl">
-                          <p className="text-[8px] font-bold text-gray-400 uppercase tracking-widest mb-1">Constituency</p>
-                          <p className="text-sm font-bold text-gray-900">{activeManifesto.constituency}</p>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                       <div className="p-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl shadow-sm">
+                          <p className="text-[8px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1.5 text-center">Academic Profile</p>
+                          <p className="text-sm font-black text-gray-900 dark:text-white text-center uppercase tracking-tight leading-tight">{activeManifesto.education}</p>
                        </div>
-                       <div className="p-4 bg-white border border-gray-200 rounded-xl">
-                          <p className="text-[8px] font-bold text-gray-400 uppercase tracking-widest mb-1">Education</p>
-                          <p className="text-sm font-bold text-gray-900">{activeManifesto.education}</p>
+                       <div className="p-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl shadow-sm">
+                          <p className="text-[8px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1.5 text-center">Career Track</p>
+                          <p className="text-sm font-black text-gray-900 dark:text-white text-center uppercase tracking-tight leading-tight">{activeManifesto.experience || "Public Official"}</p>
+                       </div>
+                       <div className="p-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl shadow-sm">
+                          <p className="text-[8px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1.5 text-center">Declared Assets</p>
+                          <p className="text-sm font-black text-gray-900 dark:text-white text-center uppercase tracking-tight leading-tight">{formatCurrency(activeManifesto.assets)}</p>
                        </div>
                     </div>
                   </div>
 
                   <button 
                     onClick={() => setActiveManifesto(null)}
-                    className="w-full py-5 bg-[#111827] text-white rounded-xl font-bold uppercase tracking-widest text-xs hover:bg-black transition-all shadow-xl"
+                    className="btn-primary w-full py-6 rounded-2xl"
                   >
-                    Close Manifesto
+                    Return to Comparison
                   </button>
                 </div>
               </motion.div>
             </div>
           )}
         </AnimatePresence>
+
+        {hasSearched && candidates.length > 0 && (
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-16 p-10 bg-[#111827] rounded-3xl text-center text-white shadow-2xl shadow-gray-300 overflow-hidden relative"
+          >
+            <div className="relative z-10">
+              <h3 className="text-2xl font-black mb-2 tracking-tight">Ready to cast your decision?</h3>
+              <p className="text-gray-400 text-sm mb-8 max-w-md mx-auto uppercase tracking-[0.1em] font-bold">You have analyzed the candidates. Now experience the voting process.</p>
+              <button 
+                onClick={completeResearch}
+                className="px-12 py-5 bg-[#1A56DB] text-white rounded-xl font-bold uppercase tracking-[0.2em] text-xs hover:bg-blue-600 transition-all flex items-center gap-3 mx-auto shadow-xl"
+              >
+                Proceed to Virtual Booth <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="absolute top-0 right-0 w-64 h-64 bg-blue-600/10 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl"></div>
+          </motion.div>
+        )}
       </div>
     </div>
   );
