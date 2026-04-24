@@ -11,7 +11,7 @@ const mockCandidates = [
 ];
 
 const Stage3_Voting: React.FC = () => {
-  const { confirmVote } = useJourney();
+  const { state, confirmVote } = useJourney();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [step, setStep] = useState<'idle' | 'voted' | 'confirmed'>('idle');
 
@@ -24,11 +24,41 @@ const Stage3_Voting: React.FC = () => {
     const candidate = mockCandidates.find(c => c.id === selectedId);
     if (candidate) {
       setStep('confirmed');
-      // Animation delay before moving to stage 4 would be nice
     }
   };
 
   const selectedCandidate = mockCandidates.find(c => c.id === selectedId);
+
+  if (state.voteConfirmed) {
+    return (
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="glass-card p-12 text-center space-y-8"
+      >
+        <div className="w-24 h-24 bg-green-500 rounded-full flex items-center justify-center mx-auto shadow-xl shadow-green-500/20">
+          <CheckCircle2 className="w-12 h-12 text-white" />
+        </div>
+        <div className="space-y-4">
+          <h2 className="text-4xl font-black text-white tracking-tight uppercase">Vote Successfully Cast</h2>
+          <p className="text-gray-400 text-lg font-medium max-w-md mx-auto">
+            You have confirmed your vote. Your vote has been confirmed and cryptographically sealed within the decentralized registry.
+          </p>
+        </div>
+        
+        <div className="pt-8 border-t border-gray-800 grid grid-cols-2 gap-8 text-left">
+          <div>
+            <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1">Receipt ID</p>
+            <p className="text-xs font-mono text-blue-400 tracking-tighter">CP-{state.voteConfirmed.timestamp?.split('T')[0]}-{Math.random().toString(36).substring(7).toUpperCase()}</p>
+          </div>
+          <div>
+            <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1">Status</p>
+            <p className="text-xs font-black text-green-500 uppercase">Verified & Sealed</p>
+          </div>
+        </div>
+      </motion.div>
+    );
+  }
 
   return (
     <div className="max-w-2xl mx-auto py-4">

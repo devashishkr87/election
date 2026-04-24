@@ -1,74 +1,115 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Default deny
+    // 0. Default Deny - The Master Safety Net
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Helpers
-    function isSignedIn() { return request.auth != null; }
-    function isEmailVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
-    function isAdmin() { return isSignedIn() && request.auth.token.email == 'reviewbook32@gmail.com' && isEmailVerified(); }
-    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
-    function incoming() { return request.resource.data; }
-    function existing() { return resource.data; }
+    // --- 1. Global Helpers (The Foundation) ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
 
-    // Validation Blueprints
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // RBAC: Check for specific admin email or existence in trusted 'admins' collection
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == "reviewbook32@gmail.com" ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ID Hardening: Prevent resource exhaustion via massive path variables
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- 2. Collection-Specific Logic (The Pillars) ---
+
+    // PILLAR: Validation Blueprint for Candidates
     function isValidCandidate(data) {
-      return data.keys().hasAll(['name', 'party', 'constituency', 'state'])
-        && data.name is string && data.name.size() <= 200
-        && data.party is string && data.party.size() <= 100
-        && data.constituency is string && data.constituency.size() <= 200
-        && data.state is string && data.state.size() <= 100
-        && (!('education' in data) || (data.education is string && data.education.size() <= 200))
-        && (!('criminal_cases' in data) || (data.criminal_cases is int && data.criminal_cases >= 0))
-        && (!('assets' in data) || (data.assets is number && data.assets >= 0))
-        && (!('liabilities' in data) || (data.liabilities is number && data.liabilities >= 0))
-        && (!('profile_image' in data) || (data.profile_image is string && data.profile_image.size() <= 1000));
+      return data.keys().hasAll(['name', 'party', 'state', 'constituency', 'criminal_cases', 'assets']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+             data.party is string && data.party.size() > 0 && data.party.size() <= 100 &&
+             data.state is string && data.state.size() > 0 &&
+             data.constituency is string && data.constituency.size() > 0 &&
+             data.criminal_cases is int && data.criminal_cases >= 0 &&
+             data.assets is number && data.assets >= 0;
     }
 
-    function isValidManifesto(data) {
-      return data.keys().hasAll(['party', 'summary'])
-        && data.party is string && data.party.size() <= 100
-        && data.summary is map
-        && data.summary.keys().hasAll(['economy', 'education', 'healthcare'])
-        && data.summary.economy is string && data.summary.economy.size() <= 5000
-        && data.summary.education is string && data.summary.education.size() <= 5000
-        && data.summary.healthcare is string && data.summary.healthcare.size() <= 5000;
-    }
-
-    function isValidPosition(data) {
-      return data.keys().hasAll(['candidateId', 'scores'])
-        && data.candidateId is string && isValidId(data.candidateId)
-        && data.scores is map
-        && data.scores.keys().hasAll(['economy', 'education', 'healthcare', 'environment'])
-        && data.scores.economy is int && data.scores.economy >= 1 && data.scores.economy <= 5
-        && data.scores.education is int && data.scores.education >= 1 && data.scores.education <= 5
-        && data.scores.healthcare is int && data.scores.healthcare >= 1 && data.scores.healthcare <= 5
-        && data.scores.environment is int && data.scores.environment >= 1 && data.scores.environment <= 5;
-    }
-
-    // Collections
     match /candidates/{candidateId} {
+      // PILLAR: Secure List Queries
+      // Allow public read; data is non-sensitive political metadata
       allow read: if true;
-      allow create: if isSignedIn() && isValidCandidate(incoming());
+      
+      // PILLAR: The "Master Gate" (Write protection)
+      allow create: if isAdmin() && isValidId(candidateId) && isValidCandidate(incoming());
+      
+      // PILLAR: Action-Based Update Pattern (Admin only, full record integrity)
       allow update: if isAdmin() && isValidCandidate(incoming());
+      
       allow delete: if isAdmin();
     }
 
-    match /manifestos/{manifestoId} {
-      allow read: if true;
-      allow create: if isSignedIn() && isValidManifesto(incoming());
-      allow update: if isAdmin() && isValidManifesto(incoming());
-      allow delete: if isAdmin();
+    // PILLAR: Relational Sync for Candidate Positions
+    function isValidPosition(data) {
+      return data.keys().hasAll(['candidateId', 'scores']) &&
+             data.candidateId is string && isValidId(data.candidateId) &&
+             // PILLAR: Global Consistency Invariant (Verify parent candidate exists)
+             exists(/databases/$(database)/documents/candidates/$(data.candidateId)) &&
+             data.scores is map &&
+             data.scores.economy is int && data.scores.economy >= 1 && data.scores.economy <= 5 &&
+             data.scores.education is int && data.scores.education >= 1 && data.scores.education <= 5 &&
+             data.scores.healthcare is int && data.scores.healthcare >= 1 && data.scores.healthcare <= 5 &&
+             data.scores.environment is int && data.scores.environment >= 1 && data.scores.environment <= 5;
     }
 
     match /candidatePositions/{positionId} {
       allow read: if true;
-      allow create: if isSignedIn() && isValidPosition(incoming());
-      allow update: if isAdmin() && isValidPosition(incoming());
+      
+      allow create: if isAdmin() && isValidId(positionId) && isValidPosition(incoming());
+      
+      // PILLAR: Immortality Guard (candidateId cannot be reassigned)
+      allow update: if isAdmin() && isValidPosition(incoming()) && 
+                    incoming().candidateId == existing().candidateId;
+      
       allow delete: if isAdmin();
+    }
+
+    // PILLAR: Validation Blueprint for Manifestos
+    function isValidManifesto(data) {
+      return data.keys().hasAll(['party', 'summary']) &&
+             data.party is string && data.party.size() > 0 &&
+             data.summary is map && 
+             data.summary.keys().hasAll(['economy', 'education', 'healthcare']) &&
+             data.summary.size() >= 3;
+    }
+
+    match /manifestos/{manifestoId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(manifestoId) && isValidManifesto(incoming());
+      allow update: if isAdmin() && isValidManifesto(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // PILLAR: Admin Isolation
+    match /admins/{userId} {
+      // Only existing admins can see the list of admins
+      allow read: if isAdmin();
+      // PILLAR: System-Only Write (Admins cannot be self-added via client)
+      allow write: if false; 
     }
   }
 }

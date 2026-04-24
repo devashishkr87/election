@@ -6,6 +6,7 @@ import Stage3_Voting from './components/Stage3_Voting';
 import Dashboard from './components/Dashboard';
 import Verifier from './components/Verifier';
 import Chatbot from './components/Chatbot';
+import OfficialResources from './components/OfficialResources';
 import { motion, AnimatePresence } from 'motion/react';
 import { Scale, ArrowLeft, Lock } from 'lucide-react';
 
@@ -160,16 +161,8 @@ const AppContent: React.FC = () => {
             ))}
           </div>
 
-          <div className="mt-auto">
-             <div className="p-6 bg-gray-50 dark:bg-gray-900/50 rounded-3xl border border-gray-100 dark:border-gray-800 flex items-center gap-4">
-                <div className="w-12 h-12 bg-white dark:bg-gray-800 rounded-2xl flex items-center justify-center shadow-sm text-blue-600 border border-gray-50 dark:border-gray-700">
-                   <Scale className="w-6 h-6" />
-                </div>
-                <div>
-                   <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Election Status</p>
-                   <p className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">Active Round</p>
-                </div>
-             </div>
+          <div className="pt-4 border-t border-gray-800">
+            <OfficialResources />
           </div>
         </aside>
 

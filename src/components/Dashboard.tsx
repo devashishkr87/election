@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useJourney } from '../context/JourneyContext';
-import { collection, query, where, getDocs, setDoc, doc } from 'firebase/firestore';
-import { db } from '../lib/firebase';
-import { Search, Sliders, ChevronDown, User, FileText, Scale, Loader2, X, ArrowRight } from 'lucide-react';
+import { collection, query, where, getDocs, setDoc, doc, getDocFromServer } from 'firebase/firestore';
+import { db, auth } from '../lib/firebase';
+import { handleFirestoreError } from '../lib/firestoreUtils';
+import { Search, Sliders, ChevronDown, User, FileText, Scale, Loader2, X, ArrowRight, FileCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface Candidate {
@@ -86,13 +87,13 @@ const Dashboard: React.FC = () => {
         where("state", "==", state), 
         where("constituency", "==", constituency)
       );
-      const snap = await getDocs(q);
+      const snap = await getDocs(q).catch(e => handleFirestoreError(e, 'list', 'candidates'));
       const cands: Candidate[] = snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Candidate));
 
       // 2. Get scores for each candidate
       const finalCands = await Promise.all(cands.map(async (c) => {
         const pq = query(collection(db, "candidatePositions"), where("candidateId", "==", c.id));
-        const psnap = await getDocs(pq);
+        const psnap = await getDocs(pq).catch(e => handleFirestoreError(e, 'list', 'candidatePositions'));
         const pdata = psnap.docs[0]?.data();
         
         // Nuanced breakdown includes static data converted to scores
@@ -116,7 +117,10 @@ const Dashboard: React.FC = () => {
   const seedData = async () => {
     setLoading(true);
     try {
-      const { doc, setDoc, collection, addDoc } = await import('firebase/firestore');
+      if (!auth.currentUser) {
+        alert("You must be signed in as an admin to seed data.");
+        return;
+      }
       
       const seedCandidates = [
         { 
@@ -197,12 +201,13 @@ const Dashboard: React.FC = () => {
         const { scores, ...candData } = cand;
         // Use a consistent ID for idempotency during prototype testing
         const candId = cand.name.toLowerCase().replace(/\s+/g, '-');
-        await setDoc(doc(db, "candidates", candId), candData);
+        await setDoc(doc(db, "candidates", candId), candData)
+          .catch(e => handleFirestoreError(e, 'write', `candidates/${candId}`));
         
         await setDoc(doc(db, "candidatePositions", `pos-${candId}`), {
           candidateId: candId,
           scores: scores
-        });
+        }).catch(e => handleFirestoreError(e, 'write', `candidatePositions/pos-${candId}`));
       }
       
       await fetchCandidates();
@@ -377,8 +382,18 @@ const Dashboard: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="absolute top-8 right-8 text-center flex flex-col items-center">
-                        <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center">
+                        <div className="absolute top-8 right-8 text-center flex flex-col items-center">
+                          <motion.a 
+                            whileHover={{ scale: 1.1 }}
+                            href="https://affidavit.eci.gov.in" 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="absolute -top-4 -right-2 p-1.5 bg-gray-800 rounded-lg border border-gray-700 text-gray-500 hover:text-blue-400 opacity-50 hover:opacity-100 transition-all cursor-help"
+                            title="View Official ECI Affidavit"
+                          >
+                            <FileCheck className="w-3 h-3" />
+                          </motion.a>
+                          <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center">
                           <svg className="w-full h-full transform -rotate-90">
                             <circle cx="50%" cy="50%" r="40%" stroke="currentColor" strokeWidth="4" fill="transparent" className="text-gray-800" />
                             <circle cx="50%" cy="50%" r="40%" stroke="currentColor" strokeWidth="6" fill="transparent" strokeDasharray="251.2" strokeDashoffset={251.2 - (251.2 * score) / 100} className="text-blue-600 transition-all duration-1000 ease-out" />

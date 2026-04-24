@@ -1,0 +1,91 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == "reviewbook32@gmail.com" ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Candidates
+    function isValidCandidate(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+             data.party is string && data.party.size() > 0 &&
+             data.state is string &&
+             data.constituency is string &&
+             data.criminal_cases is int &&
+             data.assets is number;
+    }
+
+    match /candidates/{candidateId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(candidateId) && isValidCandidate(incoming());
+      allow update: if isAdmin() && isValidCandidate(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // 2. Candidate Positions
+    function isValidPosition(data) {
+      return data.candidateId is string && isValidId(data.candidateId) &&
+             data.scores is map &&
+             data.scores.economy is int && data.scores.economy >= 1 && data.scores.economy <= 5 &&
+             data.scores.education is int && data.scores.education >= 1 && data.scores.education <= 5 &&
+             data.scores.healthcare is int && data.scores.healthcare >= 1 && data.scores.healthcare <= 5 &&
+             data.scores.environment is int && data.scores.environment >= 1 && data.scores.environment <= 5;
+    }
+
+    match /candidatePositions/{positionId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(positionId) && isValidPosition(incoming());
+      allow update: if isAdmin() && isValidPosition(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // 3. Manifestos
+    function isValidManifesto(data) {
+      return data.party is string && data.summary is map;
+    }
+
+    match /manifestos/{manifestoId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(manifestoId) && isValidManifesto(incoming());
+      allow update: if isAdmin() && isValidManifesto(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // 4. Admin collection (Self-Registration of admins is Forbidden)
+    match /admins/{userId} {
+      allow read: if isAdmin();
+      allow write: if false; // Admins must be provisioned via console or backend
+    }
+  }
+}

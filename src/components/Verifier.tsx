@@ -1,20 +1,39 @@
 import React, { useState } from 'react';
-import axios from 'axios';
 import { Search, ShieldAlert, CheckCircle, HelpCircle, Loader2, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { GoogleGenAI, Type } from "@google/genai";
 
 const Verifier: React.FC = () => {
   const [claim, setClaim] = useState("");
   const [result, setResult] = useState<{ verdict: string, confidence: string, explanation: string } | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
   const handleVerify = async () => {
     if (!claim.trim()) return;
     setLoading(true);
     setResult(null);
     try {
-      const response = await axios.post('/api/v1/ai/verify', { claim });
-      setResult(response.data);
+      const response = await ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: `Evaluate the following claim related to Indian elections for misinformation or factual accuracy: "${claim}"`,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              verdict: { type: Type.STRING, enum: ["Likely True", "Likely False", "Unverified"] },
+              confidence: { type: Type.STRING, enum: ["High", "Medium", "Low"] },
+              explanation: { type: Type.STRING }
+            },
+            required: ["verdict", "confidence", "explanation"]
+          }
+        }
+      });
+      
+      const data = JSON.parse(response.text || "{}");
+      setResult(data);
     } catch (error) {
       console.error(error);
       setResult({ 

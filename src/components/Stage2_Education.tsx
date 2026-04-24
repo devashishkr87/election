@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useJourney } from '../context/JourneyContext';
-import axios from 'axios';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, BookOpen, AlertCircle, Cpu, Loader2 } from 'lucide-react';
+import { X, BookOpen, AlertCircle, Cpu, Loader2, ChevronRight } from 'lucide-react';
+import { GoogleGenAI, Type } from "@google/genai";
 
 const topics = [
   {
@@ -32,16 +32,34 @@ const Stage2_Education: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [viewedCount, setViewedCount] = useState<Set<string>>(new Set());
 
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
   const handleLearnMore = async (topicId: string, title: string) => {
     setSelectedTopic(title);
     setLoading(true);
     try {
-      const response = await axios.post('/api/v1/ai/explain', { topic: title });
-      setModalData(response.data);
+      const response = await ai.models.generateContent({
+        model: "gemini-3-flash-preview",
+        contents: `Provide a detailed explanation and a real-world example for the following Indian election topic: "${title}". Return in JSON format.`,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              explanation: { type: Type.STRING },
+              example: { type: Type.STRING }
+            },
+            required: ["explanation", "example"]
+          }
+        }
+      });
+      
+      const data = JSON.parse(response.text || "{}");
+      setModalData(data);
       setViewedCount(prev => new Set(prev).add(topicId));
     } catch (error) {
       console.error(error);
-      setModalData({ explanation: "Failed to load details. Please try again later." });
+      setModalData({ explanation: "Failed to load details from the election database. Please try again later." });
     } finally {
       setLoading(false);
     }
